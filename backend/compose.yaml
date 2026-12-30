@@ -18,7 +18,7 @@ services:
       retries: 10
 
   backend:
-    image: app-gestion-backend:1.0
+    image: ${BACKEND_IMAGE:-alitouaiti/app-gestion-backend:latest}
     container_name: app-backend
     restart: unless-stopped
     ports:
@@ -30,6 +30,5 @@ services:
     depends_on:
       db:
         condition: service_healthy
-
 volumes:
   mysql_data:

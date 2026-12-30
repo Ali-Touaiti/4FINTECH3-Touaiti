@@ -5,3 +5,6 @@
 mvnw
 mvnw.cmd
 *.log
+
+.env
+.env.*
