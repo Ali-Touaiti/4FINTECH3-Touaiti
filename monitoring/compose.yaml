@@ -21,6 +21,9 @@ services:
       - "3000:3000"
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning/datasources/esprit.yaml:/etc/grafana/provisioning/datasources/esprit.yaml:ro
+      - ./grafana/provisioning/dashboards/esprit.yaml:/etc/grafana/provisioning/dashboards/esprit.yaml:ro
+      - ./grafana/dashboards:/etc/grafana/esprit:ro
     depends_on:
       - prometheus
 
