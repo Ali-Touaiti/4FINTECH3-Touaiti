@@ -17,8 +17,4 @@ Attendre au moins deux collectes de 15 secondes avant le test. Celui-ci envoie c
 
 Le JSON versionné définit le tableau. Pour conserver une variante personnelle, l’enregistrer sous un autre nom dans Grafana. Les données persistent dans les volumes Compose.
 
-## Livraison avec Jenkins
-
-Le Jenkinsfile est prévu pour un agent Linux de confiance avec Maven, JDK, Docker Compose, jq et curl. Le job existant peut encore utiliser son script intégré. Pour utiliser le fichier, sélectionner Pipeline script from SCM sur la branche devops-work, chemin Jenkinsfile. Le serveur SonarQube doit s’appeler SonarQube. Les identifiants Jenkins attendus sont app-db-credentials et dockerhub-credentials. Les tests Maven ciblent le MySQL de l’agent. Le rapport JUnit est archivé.
-
-La publication ajoute le SHA Git complet aux tags 1.0 et latest. Le paramètre DEPLOY_LOCAL est désactivé par défaut. Son activation suppose le même hôte Docker que le projet Compose backend et un fichier secret Jenkins backend-compose-env correspondant à la configuration locale existante. Ne jamais versionner ce fichier. Le pipeline vérifie l’identité et la santé de MySQL, actualise uniquement le service backend avec l’image du commit, puis vérifie Actuator et l’API. L’application utilise Hibernate update au démarrage. Examiner toute évolution de schéma avant de déployer. Un échec de santé interrompt le job sans restauration automatique.
+Le tableau local cible Spring sous Compose. Voir [le guide Kubernetes](../k8s/README.md) pour la livraison via Jenkins.

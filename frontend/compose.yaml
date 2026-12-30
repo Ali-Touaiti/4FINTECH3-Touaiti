@@ -1,0 +1,11 @@
+services:
+  frontend:
+    image: ${FRONTEND_IMAGE:-alitouaiti/app-gestion-frontend:local}
+    build: .
+    ports:
+      - "127.0.0.1:4200:80"
+    restart: unless-stopped
+networks:
+  default:
+    external: true
+    name: backend_default
