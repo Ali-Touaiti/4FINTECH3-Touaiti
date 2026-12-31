@@ -22,7 +22,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: backend
-          image: alitouaiti/app-gestion-backend:local
+          image: alitouaiti/touaitiali-4fintech3-appgestiondesprojets-backend:local
           imagePullPolicy: IfNotPresent
           env:
             - {name: DB_URL, value: "jdbc:mysql://mysql:3306/projets"}
@@ -65,7 +65,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: frontend
-          image: alitouaiti/app-gestion-frontend:local
+          image: alitouaiti/touaitiali-4fintech3-appgestiondesprojets-frontend:local
           imagePullPolicy: IfNotPresent
           readinessProbe:
             httpGet: {path: /, port: 80}

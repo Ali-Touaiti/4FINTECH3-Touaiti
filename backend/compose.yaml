@@ -18,7 +18,7 @@ services:
       retries: 10
 
   backend:
-    image: ${BACKEND_IMAGE:-alitouaiti/app-gestion-backend:latest}
+    image: ${BACKEND_IMAGE:-alitouaiti/touaitiali-4fintech3-appgestiondesprojets-backend:latest}
     container_name: app-backend
     restart: unless-stopped
     ports:

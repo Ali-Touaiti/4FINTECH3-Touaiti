@@ -9,9 +9,9 @@ Prérequis locaux et Jenkins : Docker, Git, JDK 21, Maven, Node.js compatible A
 ```sh
 minikube start -p esprit-devops --driver=docker --cpus=2 --memory=3072 --keep-context
 docker pull mysql:8.0
-docker build -t alitouaiti/app-gestion-backend:local backend
+docker build -t alitouaiti/touaitiali-4fintech3-appgestiondesprojets-backend:local backend
 (cd frontend && npm ci && npm test -- --watch=false && npm run build)
-docker build -t alitouaiti/app-gestion-frontend:local frontend
+docker build -t alitouaiti/touaitiali-4fintech3-appgestiondesprojets-frontend:local frontend
 bash k8s/bootstrap.sh
 ```
 
@@ -19,7 +19,7 @@ Le script initialise le namespace esprit, deux secrets MySQL distincts et un PVC
 
 ## Jenkins
 
-Conserver les identifiants app-db-credentials et dockerhub-credentials et la configuration SonarQube déjà en place. Le compte Docker Hub doit pouvoir publier les deux dépôts alitouaiti/app-gestion-backend et alitouaiti/app-gestion-frontend, lisibles par le cluster. Jenkins attend un fichier secret esprit-kubeconfig avec une configuration dédiée au compte de service jenkins-release et le certificat public du cluster intégré. Ne jamais y placer la configuration administrateur. Renouveler les jetons temporaires avant expiration. Le rôle permet uniquement get et patch sur les deux Deployments applicatifs. Les changements de modèle de Pod sont puissants, réserver ce job aux contributeurs de confiance.
+Conserver les identifiants app-db-credentials et dockerhub-credentials et la configuration SonarQube déjà en place. Le compte Docker Hub doit pouvoir publier les deux dépôts alitouaiti/touaitiali-4fintech3-appgestiondesprojets-backend et alitouaiti/touaitiali-4fintech3-appgestiondesprojets-frontend, lisibles par le cluster. Jenkins attend un fichier secret esprit-kubeconfig avec une configuration dédiée au compte de service jenkins-release et le certificat public du cluster intégré. Ne jamais y placer la configuration administrateur. Renouveler les jetons temporaires avant expiration. Le rôle permet uniquement get et patch sur les deux Deployments applicatifs. Les changements de modèle de Pod sont puissants, réserver ce job aux contributeurs de confiance.
 
 Le déploiement attend la disponibilité de Spring puis d’Angular et teste les quatre pages et API via le NodePort. Un échec déclenche une tentative de restauration des deux images précédentes. Le script n’administre ni MySQL ni les volumes. L’URL de l’API Kubernetes dans le fichier Jenkins doit utiliser l’IP du nœud Docker Minikube, accessible depuis l’agent.
 

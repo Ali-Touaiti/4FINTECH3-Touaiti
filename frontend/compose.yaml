@@ -1,6 +1,6 @@
 services:
   frontend:
-    image: ${FRONTEND_IMAGE:-alitouaiti/app-gestion-frontend:local}
+    image: ${FRONTEND_IMAGE:-alitouaiti/touaitiali-4fintech3-appgestiondesprojets-frontend:local}
     build: .
     ports:
       - "127.0.0.1:4200:80"

@@ -7,8 +7,8 @@ pipeline {
     }
     triggers { pollSCM('H/5 * * * *') }
     environment {
-        IMAGE = 'alitouaiti/app-gestion-backend'
-        WEB_IMAGE = 'alitouaiti/app-gestion-frontend'
+        IMAGE = 'alitouaiti/touaitiali-4fintech3-appgestiondesprojets-backend'
+        WEB_IMAGE = 'alitouaiti/touaitiali-4fintech3-appgestiondesprojets-frontend'
         CI = 'true'
         NG_CLI_ANALYTICS = 'false'
     }

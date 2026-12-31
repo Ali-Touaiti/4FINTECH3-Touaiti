@@ -17,7 +17,7 @@ if [ -n "$(k get deployment backend frontend --ignore-not-found -o name)" ]; the
     echo "Applications already present. Use the release pipeline." >&2
     exit 1
 fi
-for image in mysql:8.0 alitouaiti/app-gestion-backend:local alitouaiti/app-gestion-frontend:local; do
+for image in mysql:8.0 alitouaiti/touaitiali-4fintech3-appgestiondesprojets-backend:local alitouaiti/touaitiali-4fintech3-appgestiondesprojets-frontend:local; do
     minikube -p "$profile" image load "$image" --daemon
 done
 k apply -f k8s/mysql.yaml
