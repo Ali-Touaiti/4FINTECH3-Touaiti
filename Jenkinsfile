@@ -89,4 +89,14 @@ pipeline {
             }
         }
     }
+    post {
+        always {
+            emailext(
+                to: '$DEFAULT_RECIPIENTS',
+                subject: "[${currentBuild.currentResult}] ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: "Build result: ${currentBuild.currentResult}\nConsole: ${env.BUILD_URL}console\n",
+                mimeType: 'text/plain'
+            )
+        }
+    }
 }
