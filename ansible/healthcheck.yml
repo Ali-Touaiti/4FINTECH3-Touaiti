@@ -1,0 +1,89 @@
+---
+- name: Verify DevOps infrastructure health
+  hosts: devops
+  gather_facts: false
+
+  vars:
+    services:
+      - name: Jenkins
+        url: http://localhost:8080/login
+      - name: Angular
+        url: http://localhost:4200
+      - name: Spring Boot
+        url: http://localhost:8081/actuator/health
+      - name: SonarQube
+        url: http://localhost:9000/api/system/status
+      - name: Grafana
+        url: http://localhost:3000/api/health
+      - name: Prometheus
+        url: http://localhost:9090/-/ready
+
+  tasks:
+    - name: Verify HTTP service availability
+      ansible.builtin.uri:
+        url: "{{ item.url }}"
+        status_code: 200
+        return_content: true
+      loop: "{{ services }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: health_results
+
+    - name: Verify SonarQube operational status
+      ansible.builtin.assert:
+        that:
+          - health_results.results[3].json.status == 'UP'
+
+    - name: Verify Spring Boot health
+      ansible.builtin.assert:
+        that:
+          - health_results.results[2].json.status == 'UP'
+
+    - name: Verify MySQL health
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - --format
+          - !unsafe '{{.State.Health.Status}}'
+          - app-mysql
+      register: mysql_health
+      changed_when: false
+      failed_when: mysql_health.stdout != 'healthy'
+
+    - name: Verify Kubernetes deployments
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --context=esprit-devops
+          - -n
+          - esprit
+          - rollout
+          - status
+          - "deployment/{{ item }}"
+          - --timeout=60s
+      loop:
+        - backend
+        - frontend
+        - mysql
+        - monitoring
+      changed_when: false
+
+    - name: Get Minikube IP
+      ansible.builtin.command:
+        argv:
+          - /home/alislaptop/.local/bin/minikube
+          - -p
+          - esprit-devops
+          - ip
+      register: minikube_ip
+      changed_when: false
+
+    - name: Verify Kubernetes application
+      ansible.builtin.uri:
+        url: "http://{{ minikube_ip.stdout | trim }}:30080"
+        status_code: 200
+
+    - name: Display health confirmation
+      ansible.builtin.debug:
+        msg: "All DevOps infrastructure health checks passed."

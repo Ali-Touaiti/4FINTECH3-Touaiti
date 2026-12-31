@@ -1,0 +1,144 @@
+---
+- name: Configure and start DevOps infrastructure
+  hosts: devops
+  gather_facts: false
+
+  vars:
+    minikube_bin: /home/alislaptop/.local/bin/minikube
+    minikube_profile: esprit-devops
+
+    devops_containers:
+      - sonarqube-db
+      - sonarqube
+      - app-mysql
+      - app-backend
+      - frontend-frontend-1
+      - prometheus
+      - grafana
+
+  tasks:
+    - name: Enable and start Docker and Jenkins
+      become: true
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop:
+        - docker
+        - jenkins
+
+    - name: Inspect existing Docker containers
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - "{{ item }}"
+      loop: "{{ devops_containers }}"
+      register: container_info
+      changed_when: false
+
+    - name: Configure automatic container restart policies
+      ansible.builtin.command:
+        argv:
+          - docker
+          - update
+          - --restart=unless-stopped
+          - "{{ item.item }}"
+      loop: "{{ container_info.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: (item.stdout | from_json)[0].HostConfig.RestartPolicy.Name != 'unless-stopped'
+
+    - name: Start SonarQube database
+      ansible.builtin.command: docker start sonarqube-db
+      when: not (container_info.results[0].stdout | from_json)[0].State.Running
+
+    - name: Wait for PostgreSQL
+      ansible.builtin.command: docker exec sonarqube-db pg_isready
+      register: postgres_status
+      until: postgres_status.rc == 0
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    - name: Start SonarQube
+      ansible.builtin.command: docker start sonarqube
+      when: not (container_info.results[1].stdout | from_json)[0].State.Running
+
+    - name: Start MySQL
+      ansible.builtin.command: docker start app-mysql
+      when: not (container_info.results[2].stdout | from_json)[0].State.Running
+
+    - name: Wait for MySQL health check
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - --format
+          - !unsafe '{{.State.Health.Status}}'
+          - app-mysql
+      register: mysql_status
+      until: mysql_status.stdout == 'healthy'
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    - name: Start remaining application containers
+      ansible.builtin.command:
+        argv:
+          - docker
+          - start
+          - "{{ item.item }}"
+      loop: "{{ container_info.results[3:] }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: not (item.stdout | from_json)[0].State.Running
+
+    - name: Check Minikube status
+      ansible.builtin.command:
+        argv:
+          - "{{ minikube_bin }}"
+          - -p
+          - "{{ minikube_profile }}"
+          - status
+      register: minikube_status
+      changed_when: false
+      failed_when: false
+
+    - name: Start Minikube if necessary
+      ansible.builtin.command:
+        argv:
+          - "{{ minikube_bin }}"
+          - -p
+          - "{{ minikube_profile }}"
+          - start
+      when: minikube_status.rc != 0
+
+    - name: Verify Kubernetes access
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --context=esprit-devops
+          - -n
+          - esprit
+          - get
+          - pods
+      register: kubernetes_pods
+      changed_when: false
+
+    - name: Display Kubernetes pods
+      ansible.builtin.debug:
+        var: kubernetes_pods.stdout_lines
+
+    - name: Wait for SonarQube readiness
+      ansible.builtin.uri:
+        url: http://localhost:9000/api/system/status
+        return_content: true
+      register: sonar_status
+      until: (sonar_status.json.status | default('')) == 'UP'
+      retries: 60
+      delay: 5
+
+    - name: Display startup confirmation
+      ansible.builtin.debug:
+        msg: "DevOps infrastructure startup completed."

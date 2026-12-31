@@ -1,0 +1,68 @@
+---
+- name: Safely stop DevOps infrastructure
+  hosts: devops
+  gather_facts: false
+
+  vars:
+    devops_containers:
+      - frontend-frontend-1
+      - app-backend
+      - grafana
+      - prometheus
+      - sonarqube
+      - app-mysql
+      - sonarqube-db
+
+  tasks:
+    - name: Stop Jenkins
+      become: true
+      ansible.builtin.systemd:
+        name: jenkins
+        state: stopped
+
+    - name: Check Minikube status
+      ansible.builtin.command:
+        argv:
+          - /home/alislaptop/.local/bin/minikube
+          - -p
+          - esprit-devops
+          - status
+      register: minikube_status
+      changed_when: false
+      failed_when: false
+
+    - name: Stop Minikube
+      ansible.builtin.command:
+        argv:
+          - /home/alislaptop/.local/bin/minikube
+          - -p
+          - esprit-devops
+          - stop
+      when: minikube_status.rc != 7
+
+    - name: Inspect Docker containers
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - "{{ item }}"
+      loop: "{{ devops_containers }}"
+      register: container_info
+      changed_when: false
+
+    - name: Gracefully stop DevOps containers
+      ansible.builtin.command:
+        argv:
+          - docker
+          - stop
+          - --time
+          - "60"
+          - "{{ item.item }}"
+      loop: "{{ container_info.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: (item.stdout | from_json)[0].State.Running
+
+    - name: Display shutdown confirmation
+      ansible.builtin.debug:
+        msg: "DevOps infrastructure stopped. Persistent data preserved."
